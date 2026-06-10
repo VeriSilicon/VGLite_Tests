@@ -159,7 +159,7 @@ int main(int argc, const char * argv[])
     path.path = malloc(data_size);
     CHECK_ERROR(vg_lite_append_path(&path, sides_cmd, sides_data_left, sizeof(sides_cmd)));
 
-    CHECK_ERROR(vg_lite_set_stroke(&path, VG_LITE_CAP_ROUND, join_style[j], 4, 8, NULL, 0, 8, 0));
+    CHECK_ERROR(vg_lite_set_stroke(&path, VG_LITE_CAP_ROUND, join_style[0], 4, 8, NULL, 0, 8, 0));
     CHECK_ERROR(vg_lite_update_stroke(&path));
     CHECK_ERROR(vg_lite_set_path_type(&path, draw_type[2]));
     CHECK_ERROR(vg_lite_draw(fb, &path, VG_LITE_FILL_EVEN_ODD, &matrix, VG_LITE_BLEND_NONE, 0xFF0000FF));

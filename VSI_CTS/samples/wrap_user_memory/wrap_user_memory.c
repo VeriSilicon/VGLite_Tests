@@ -57,7 +57,7 @@ int main(int argc, const char* argv[])
     vg_lite_error_t error = VG_LITE_SUCCESS;
     CHECK_ERROR(vg_lite_init(fb_width, fb_height));
     buffer.width = fb_width;
-    buffer.height = fb_width;
+    buffer.height = fb_height;
     buffer.format = VG_LITE_RGBA8888;
     buffer.stride = buffer.width * bpp;
     memory = malloc(buffer.stride * buffer.height + memory_align);
@@ -67,8 +67,8 @@ int main(int argc, const char* argv[])
     int32_t fd = -1;
     /* when using VG_LITE_HAL_MAP_USER_MEMORY mode, fd is invalid. */
     CHECK_ERROR(vg_lite_map(&buffer, flag, fd));
-    vg_lite_clear(&buffer, NULL, 0xFF0000FF);
-    vg_lite_finish();
+    CHECK_ERROR(vg_lite_clear(&buffer, NULL, 0xFF0000FF));
+    CHECK_ERROR(vg_lite_finish());
     CHECK_ERROR(vg_lite_flush_mapped_buffer(&buffer));
     vg_lite_save_png("wrap_user_memory.png", &buffer);
 

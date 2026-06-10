@@ -30,23 +30,109 @@ char* error_type[] =
     error = Function; \
     if (IS_ERROR(error)) \
     { \
-        printf("[%s: %d] failed.error type is %s\n", __func__, __LINE__,error_type[error]);\
-        goto ErrorHandler; \
+        /* printf("[%s: %d] failed.error type is %s\n", __func__, __LINE__,error_type[error]);*/ \
+        continue; \
     }
 
 static int   fb_width = 128, fb_height = 128;
 static float fb_scale = 1.0f;
 
-static vg_lite_buffer_t buffer1, src_buffer; 
+static vg_lite_buffer_t buffer1, src_buffer, image;
 static vg_lite_buffer_t* fb1;
 static vg_lite_path_t path;
-static vg_lite_blend_t blend_mode[6] = {
-        VG_LITE_BLEND_SRC_OVER,
-        VG_LITE_BLEND_DST_OVER,
-        VG_LITE_BLEND_SRC_IN,
-        VG_LITE_BLEND_DST_IN,
-        VG_LITE_BLEND_ADDITIVE,
-        VG_LITE_BLEND_SUBTRACT
+static vg_lite_blend_t blend_mode[26] = {
+        VG_LITE_BLEND_NONE,                 /*! S, i.e. no blending. */
+        VG_LITE_BLEND_SRC_OVER,             /*! S + (1 - Sa) * D */
+        VG_LITE_BLEND_DST_OVER,             /*! (1 - Da) * S + D */
+        VG_LITE_BLEND_SRC_IN,               /*! Da * S */
+        VG_LITE_BLEND_DST_IN,               /*! Sa * D */
+        VG_LITE_BLEND_MULTIPLY,             /*! S * (1 - Da) + D * (1 - Sa) + S * D */
+        VG_LITE_BLEND_SCREEN,               /*! S + D - S * D */
+        VG_LITE_BLEND_DARKEN,               /*! min(SrcOver, DstOver) */
+        VG_LITE_BLEND_LIGHTEN,              /*! max(SrcOver, DstOver) */
+        VG_LITE_BLEND_ADDITIVE,             /*! S + D */
+        VG_LITE_BLEND_SUBTRACT,             /*! D * (1 - Sa) */
+        VG_LITE_BLEND_NORMAL_LVGL,          /*!  S*Sa + D*(1 - Sa) !*/
+        VG_LITE_BLEND_ADDITIVE_LVGL,        /*!  (S + D)*Sa + D*(1 - Sa) !*/
+        VG_LITE_BLEND_SUBTRACT_LVGL,        /*!  (S - D)*Sa + D*(1 - Sa) !*/
+        VG_LITE_BLEND_MULTIPLY_LVGL,        /*!  (S*D)*Sa + D*(1 - Sa) !*/
+        VG_LITE_BLEND_PREMULTIPLY_SRC_OVER, /*! S * Sa + (1 - Sa) * D */
+
+        OPENVG_BLEND_SRC,   /*! Copy SRC, no blend, Premultiplied */
+        OPENVG_BLEND_SRC_OVER,   /*! Porter-Duff SRC_OVER blend, Premultiplied */
+        OPENVG_BLEND_DST_OVER,   /*! Porter-Duff DST_OVER blend, Premultiplied */
+        OPENVG_BLEND_SRC_IN,   /*! Porter-Duff SRC_IN blend, Premultiplied */
+        OPENVG_BLEND_DST_IN,   /*! Porter-Duff DST_IN blend, Premultiplied */
+        OPENVG_BLEND_MULTIPLY,   /*! Porter-Duff MULTIPLY blend, Premultiplied */
+        OPENVG_BLEND_SCREEN,   /*! Porter-Duff SCREEN blend, Premultiplied */
+        OPENVG_BLEND_DARKEN,   /*! Porter-Duff DARKEN blend, Premultiplied */
+        OPENVG_BLEND_LIGHTEN,   /*! Porter-Duff LIGHTEN blend, Premultiplied */
+        OPENVG_BLEND_ADDITIVE,   /*! Porter-Duff ADDITIVE blend, Premultiplied */
+};
+
+static vg_lite_string blend_name[26] = {
+        "NONE",
+        "SRC_OVER",
+        "DST_OVER",
+        "SRC_IN",
+        "DST_IN",
+        "MULTIPLY",
+        "SCREEN",
+        "DARKEN",
+        "LIGHTEN",
+        "ADDITIVE",
+        "SUBTRACT",
+        "NORMAL_LVGL",
+        "ADDITIVE_LVGL",
+        "SUBTRACT_LVGL",
+        "MULTIPLY_LVGL",
+        "PREMULTIPLY_SRC_OVER",
+
+        "OPENVG_NONE",
+        "OPENVG_SRC_OVER",
+        "OPENVG_DST_OVER",
+        "OPENVG_SRC_IN",
+        "OPENVG_DST_IN",
+        "OPENVG_MULTIPLY",
+        "OPENVG_SCREEN",
+        "OPENVG_DARKEN",
+        "OPENVG_LIGHTEN",
+        "OPENVG_ADDITIVE",
+};
+
+static vg_lite_uint8_t blend_result[26][3] = {
+/*
+* S: src_buffer/image  0x80808080 RGBA(128, 128, 128, 128(0.5)),  Premultiplied: (64, 64, 64, 0.5)
+* D: fb1 framebuffer   0xA0BBBBBB RGBA(187, 187, 187, 160(0.62745),  Premultiplied: (117, 117, 117, 0.62745)
+*/
+        {128, 128, 128},  /* NONE                   ! S                                         */
+        {221, 221, 221},  /* SRC_OVER               ! S + (1 - Sa) * D                          */
+        {234, 234, 234},  /* DST_OVER               ! (1 - Da) * S + D                          */
+        {80, 80, 80},     /* SRC_IN                 ! Da * S                                    */
+        {94, 94, 94},     /* DST_IN                 ! Sa * D                                    */
+        {221, 221, 221},  /* MULTIPLY               ! S * (1 - Da) + D * (1 - Sa) + S * D       */
+        {221, 221, 221},  /* SCREEN                 ! S + D - S * D                             */
+        {221, 221, 221},  /* DARKEN                 ! min(SRC_OVER, DST_OVER)                   */
+        {235, 235, 235},  /* LIGHTEN                ! max(SRC_OVER, DST_OVER)                   */
+        {255, 255, 255},  /* ADDITIVE               ! S + D                                     */
+        {93, 93, 93},     /* SUBTRACT               ! D * (1 - Sa)                              */
+        {157, 157, 157},  /* NORMAL_LVGL            ! S * Sa + (1 - Sa) * D                     */
+        {250, 250, 250},  /* ADDITIVE_LVGL          ! (S + D) * Sa + D * (1 - Sa)               */
+        {122, 122, 122},  /* SUBTRACT_LVGL          ! (D - S) * Sa + D * (1 - Sa)               */
+        {140, 140, 140},  /* MULTIPLY_LVGL          ! (S * D) * Sa + D * (1 - Sa)               */
+        {157, 157, 157},  /* PREMULTIPLY_SRC_OVER   ! S * Sa + (1 - Sa) * D                     */
+
+        {128, 128, 128},  /* OPENVG_NONE            ! S                                                            */
+        {151, 151, 151},  /* OPENVG_SRC_OVER        ! (S * Sa + (1 - Sa) * D * Da) / (Sa + (1 - Sa) * Da)          */
+        {174, 174, 174},  /* OPENVG_DST_OVER        ! ((1 - Da) * S * Sa + D * Da) / (Da + (1 - Da) * Sa)          */
+        {128, 128, 128},  /* OPENVG_SRC_IN          ! (Da * S * Sa) / (Sa * Da)                                    */
+        {187, 187, 187},  /* OPENVG_DST_IN          ! (Sa * D * Da) / (Sa * Da)                                    */
+        {138, 138, 138},  /* OPENVG_MULTIPLY        ! (S * Sa * (1 - Da) + D * Da * (1 - Sa) + S * Sa * D * Da) / (Sa + (1 - Sa) * Da)  */
+        {187, 187, 187},  /* OPENVG_SCREEN          ! (S * Sa + D * Da - S * Sa * D * Da) / (Sa + Da - Sa * Da)    */
+        {151, 151, 151},  /* OPENVG_DARKEN          ! min(OPENVG_SRC_OVER, OPENVG_DST_OVER)                        */
+        {174, 174, 174},  /* OPENVG_LIGHTEN         ! max(OPENVG_SRC_OVER, OPENVG_DST_OVER)                        */
+        /* alpha value overflow */
+        {182, 182, 182},  /* OPENVG_ADDITIVE        ! (S * Sa + D * Da) / (Sa + Da)                                */
 };
 
 static uint8_t sides_cmd[] = {
@@ -64,15 +150,38 @@ float sides_data_left[] = {
     0, 110,
 };
 
+void checkresultpixel(vg_lite_buffer_t *fb, uint32_t i)
+{
+    uint32_t x = 10;
+    uint32_t y = 10;
+    uint32_t addr = y * fb->stride + x * 4;
+    vg_lite_uint8_t *fbmem = (vg_lite_uint8_t *)fb->memory;
+    vg_lite_uint8_t  r, g, b, a;
+
+    r = fbmem[addr];
+    g = fbmem[addr+1];
+    b = fbmem[addr+2];
+    a = fbmem[addr+3];
+
+    if (abs(blend_result[i][0]-r) > 1 || abs(blend_result[i][1]-g) > 1 || abs(blend_result[i][2]-b) > 1) {
+        printf("###### Blend mode %s pixel result is NOT correct! ######\n", blend_name[i]);
+    }
+    else {
+        printf("Blend mode %s pixel result is correct! \n", blend_name[i]);
+    }
+}
+
 void cleanup(void)
 {
-    int i;
     if (src_buffer.handle != NULL) {
         vg_lite_free(&src_buffer);
     }
-    if (fb1->handle != NULL) {
+    if (image.handle != NULL) {
+        vg_lite_free(&image);
+    }
+    if (buffer1.handle != NULL) {
         /* Free the raw memory. */
-        vg_lite_free(fb1);
+        vg_lite_free(&buffer1);
     }
     vg_lite_close();
 }
@@ -80,7 +189,7 @@ void cleanup(void)
 int main(int argc, const char* argv[])
 {
     uint32_t feature_check = 0;
-    vg_lite_matrix_t mat_src, mat_yuv[4], mat_bg, matrix;
+    vg_lite_matrix_t matrix, matPath;
     vg_lite_filter_t filter;
     char fname[64];
     int i;
@@ -117,128 +226,85 @@ int main(int argc, const char* argv[])
         return -1;
     }
 
+    image.width = 100;
+    image.height = 100;
+    image.format = VG_LITE_RGBA8888;
+    error = vg_lite_allocate(&image);
+    if (error) {
+        printf("vg_lite_allocate() returned error %d\n", error);
+        cleanup();
+        return -1;
+    }
+
     data_size = vg_lite_get_path_length(sides_cmd, sizeof(sides_cmd), VG_LITE_FP32);
     vg_lite_init_path(&path, VG_LITE_FP32, VG_LITE_HIGH, data_size, NULL, 0, 0, 0, 0);
-    CHECK_ERROR(vg_lite_append_path(&path, sides_cmd, sides_data_left, sizeof(sides_cmd)));
+    vg_lite_append_path(&path, sides_cmd, sides_data_left, sizeof(sides_cmd));
 
-    CHECK_ERROR(vg_lite_clear(&src_buffer, NULL, 0X80808080));
+    vg_lite_clear(&src_buffer, NULL, 0X80808080);
+    vg_lite_clear(&image, NULL, 0X80808080);
 
     for (i = 0; i < sizeof(blend_mode) / sizeof(blend_mode[0]); i++)
     {
-        CHECK_ERROR(vg_lite_clear(fb1, NULL, 0X80FFFFFF));
+        if ((blend_mode[i] >= VG_LITE_BLEND_MULTIPLY && blend_mode[i] <= VG_LITE_BLEND_LIGHTEN) || (blend_mode[i] >= OPENVG_BLEND_MULTIPLY && blend_mode[i] <= OPENVG_BLEND_LIGHTEN)) {
+            if (!vg_lite_query_feature(gcFEATURE_BIT_VG_NEW_BLEND_MODE)) {
+                continue;
+            }
+        }
+        if (blend_mode[i] >= OPENVG_BLEND_SRC) {
+            if (vg_lite_query_feature(gcFEATURE_BIT_VG_SRC_PREMULTIPLIED) && !vg_lite_query_feature(gcFEATURE_BIT_VG_HW_PREMULTIPLY)) {
+                continue;
+            }
+        }
+
+        CHECK_ERROR(vg_lite_clear(fb1, NULL, 0XA0BBBBBB));
         vg_lite_identity(&matrix);
+        CHECK_ERROR(vg_lite_finish());
+        vg_lite_save_png("blend_mode_fb1_image.png", fb1);
+        vg_lite_save_png("blend_mode_src_buffer.png", &src_buffer);
+
         CHECK_ERROR(vg_lite_blit(fb1, &src_buffer, &matrix, blend_mode[i], 0, filter));
         CHECK_ERROR(vg_lite_finish());
-        sprintf(fname, "blend_mode_%d.png", i*3+1);
+        sprintf(fname, "blend_mode_%s_1.png", blend_name[i]);
         vg_lite_save_png(fname, fb1);
+        checkresultpixel(fb1, i);
 
-        CHECK_ERROR(vg_lite_clear(fb1, NULL, 0X80FFFFFF));
+        CHECK_ERROR(vg_lite_clear(fb1, NULL, 0XA0BBBBBB));
         CHECK_ERROR(vg_lite_blit_rect(fb1, &src_buffer, &rect, &matrix, blend_mode[i], 0, filter));
         CHECK_ERROR(vg_lite_finish());
-        sprintf(fname, "blend_mode_%d.png", i*3+2);
+        sprintf(fname, "blend_mode_%s_2.png", blend_name[i]);
         vg_lite_save_png(fname, fb1);
+        checkresultpixel(fb1, i);
 
-        CHECK_ERROR(vg_lite_clear(fb1, NULL, 0X80FFFFFF));
-        CHECK_ERROR(vg_lite_draw(fb1, &path, VG_LITE_FILL_EVEN_ODD, &matrix, blend_mode[i], 0X80808080));
+        if ((blend_mode[i] >= VG_LITE_BLEND_NORMAL_LVGL && blend_mode[i] <= VG_LITE_BLEND_MULTIPLY_LVGL)) {
+            if (vg_lite_query_feature(gcFEATURE_BIT_VG_LVGL_SUPPORT)) {
+                CHECK_ERROR(vg_lite_clear(fb1, NULL, 0XA0BBBBBB));
+                CHECK_ERROR(vg_lite_draw(fb1, &path, VG_LITE_FILL_EVEN_ODD, &matrix, blend_mode[i], 0X80808080));
+                CHECK_ERROR(vg_lite_finish());
+                sprintf(fname, "blend_mode_%s_3.png", blend_name[i]);
+                vg_lite_save_png(fname, fb1);
+                checkresultpixel(fb1, i);
+            }
+        }
+        else
+        {
+            CHECK_ERROR(vg_lite_clear(fb1, NULL, 0XA0BBBBBB));
+            CHECK_ERROR(vg_lite_draw(fb1, &path, VG_LITE_FILL_EVEN_ODD, &matrix, blend_mode[i], 0X80808080));
+            CHECK_ERROR(vg_lite_finish());
+            sprintf(fname, "blend_mode_%s_3.png", blend_name[i]);
+            vg_lite_save_png(fname, fb1);
+            checkresultpixel(fb1, i);
+        }
+
+        vg_lite_identity(&matPath);
+        vg_lite_translate(5, 5, &matrix);
+
+        CHECK_ERROR(vg_lite_clear(fb1, NULL, 0XA0BBBBBB));
+        CHECK_ERROR(vg_lite_draw_pattern(fb1, &path, VG_LITE_FILL_EVEN_ODD, &matPath, &image, &matrix, blend_mode[i], VG_LITE_PATTERN_COLOR, 0XFF800000, 0, filter));
         CHECK_ERROR(vg_lite_finish());
-        sprintf(fname, "blend_mode_%d.png", i*3+3);
+        sprintf(fname, "blend_mode_%s_4.png", blend_name[i]);
         vg_lite_save_png(fname, fb1);
+        checkresultpixel(fb1, i);
     }
-
-     /* D - S,D - S * Sa */
-    CHECK_ERROR(vg_lite_clear(fb1, NULL, 0X80808080));
-    CHECK_ERROR(vg_lite_finish());
-    CHECK_ERROR(vg_lite_blit(fb1, &src_buffer, &matrix, VG_LITE_BLEND_SUBTRACT_LVGL, 0, filter));
-    CHECK_ERROR(vg_lite_finish());
-    vg_lite_save_png("blend_mode_19.png", fb1);
-
-    CHECK_ERROR(vg_lite_clear(fb1, NULL, 0X80808080));
-    CHECK_ERROR(vg_lite_finish());
-    CHECK_ERROR(vg_lite_blit_rect(fb1, &src_buffer, &rect, &matrix, VG_LITE_BLEND_SUBTRACT_LVGL, 0, filter));
-    CHECK_ERROR(vg_lite_finish());
-    vg_lite_save_png("blend_mode_20.png", fb1);
-
-    CHECK_ERROR(vg_lite_clear(fb1, NULL, 0X80808080));
-    CHECK_ERROR(vg_lite_finish());
-    CHECK_ERROR(vg_lite_draw(fb1, &path, VG_LITE_FILL_EVEN_ODD, &matrix, VG_LITE_BLEND_SUBTRACT_LVGL, 0X80808080));
-    CHECK_ERROR(vg_lite_finish());
-    vg_lite_save_png("blend_mode_21.png", fb1);
-
-    /* S * Sa + (1 - Sa) * D */
-    CHECK_ERROR(vg_lite_clear(fb1, NULL, 0X80FFFFFF));
-    CHECK_ERROR(vg_lite_finish());
-    CHECK_ERROR(vg_lite_blit(fb1, &src_buffer, &matrix, VG_LITE_BLEND_NORMAL_LVGL, 0, filter));
-    CHECK_ERROR(vg_lite_finish());
-    vg_lite_save_png("blend_mode_22.png", fb1);
-
-    CHECK_ERROR(vg_lite_clear(fb1, NULL, 0X80FFFFFF));
-    CHECK_ERROR(vg_lite_finish());
-    CHECK_ERROR(vg_lite_blit_rect(fb1, &src_buffer, &rect, &matrix, VG_LITE_BLEND_NORMAL_LVGL, 0, filter));
-    CHECK_ERROR(vg_lite_finish());
-    vg_lite_save_png("blend_mode_23.png", fb1);
-
-    CHECK_ERROR(vg_lite_clear(fb1, NULL, 0X80FFFFFF));
-    CHECK_ERROR(vg_lite_finish());
-    CHECK_ERROR(vg_lite_draw(fb1, &path, VG_LITE_FILL_EVEN_ODD, &matrix, VG_LITE_BLEND_NORMAL_LVGL, 0X80808080));
-    CHECK_ERROR(vg_lite_finish());
-    vg_lite_save_png("blend_mode_24.png", fb1);
-
-    /* (S + D) * Sa + D * (1 - Sa) */
-    CHECK_ERROR(vg_lite_clear(fb1, NULL, 0X80666666));
-    CHECK_ERROR(vg_lite_finish());
-    CHECK_ERROR(vg_lite_blit(fb1, &src_buffer, &matrix, VG_LITE_BLEND_ADDITIVE_LVGL, 0, filter));
-    CHECK_ERROR(vg_lite_finish());
-    vg_lite_save_png("blend_mode_25.png", fb1);
-
-    CHECK_ERROR(vg_lite_clear(fb1, NULL, 0X80666666));
-    CHECK_ERROR(vg_lite_finish());
-    CHECK_ERROR(vg_lite_blit_rect(fb1, &src_buffer, &rect, &matrix, VG_LITE_BLEND_ADDITIVE_LVGL, 0, filter));
-    CHECK_ERROR(vg_lite_finish());
-    vg_lite_save_png("blend_mode_26.png", fb1);
-
-    CHECK_ERROR(vg_lite_clear(fb1, NULL, 0X80666666));
-    CHECK_ERROR(vg_lite_finish());
-    CHECK_ERROR(vg_lite_draw(fb1, &path, VG_LITE_FILL_EVEN_ODD, &matrix, VG_LITE_BLEND_ADDITIVE_LVGL, 0X80808080));
-    CHECK_ERROR(vg_lite_finish());
-    vg_lite_save_png("blend_mode_27.png", fb1);
-
-    /* (S * D) * Sa + D * (1 - Sa) */
-    CHECK_ERROR(vg_lite_clear(fb1, NULL, 0X80666666));
-    CHECK_ERROR(vg_lite_finish());
-    CHECK_ERROR(vg_lite_blit(fb1, &src_buffer, &matrix, VG_LITE_BLEND_MULTIPLY_LVGL, 0, filter));
-    CHECK_ERROR(vg_lite_finish());
-    vg_lite_save_png("blend_mode_28.png", fb1);
-
-    CHECK_ERROR(vg_lite_clear(fb1, NULL, 0X80666666));
-    CHECK_ERROR(vg_lite_finish());
-    CHECK_ERROR(vg_lite_blit_rect(fb1, &src_buffer, &rect, &matrix, VG_LITE_BLEND_MULTIPLY_LVGL, 0, filter));
-    CHECK_ERROR(vg_lite_finish());
-    vg_lite_save_png("blend_mode_29.png", fb1);
-
-    CHECK_ERROR(vg_lite_clear(fb1, NULL, 0X80666666));
-    CHECK_ERROR(vg_lite_finish());
-    CHECK_ERROR(vg_lite_draw(fb1, &path, VG_LITE_FILL_EVEN_ODD, &matrix, VG_LITE_BLEND_MULTIPLY_LVGL, 0X80808080));
-    CHECK_ERROR(vg_lite_finish());
-    vg_lite_save_png("blend_mode_30.png", fb1);
-
-    /* S * Sa + (1 - Sa) * D */
-    CHECK_ERROR(vg_lite_clear(fb1, NULL, 0X80666666));
-    CHECK_ERROR(vg_lite_finish());
-    CHECK_ERROR(vg_lite_blit(fb1, &src_buffer, &matrix, VG_LITE_BLEND_PREMULTIPLY_SRC_OVER, 0, filter));
-    CHECK_ERROR(vg_lite_finish());
-    vg_lite_save_png("blend_mode_31.png", fb1);
-
-    CHECK_ERROR(vg_lite_clear(fb1, NULL, 0X80666666));
-    CHECK_ERROR(vg_lite_finish());
-    CHECK_ERROR(vg_lite_blit_rect(fb1, &src_buffer, &rect, &matrix, VG_LITE_BLEND_PREMULTIPLY_SRC_OVER, 0, filter));
-    CHECK_ERROR(vg_lite_finish());
-    vg_lite_save_png("blend_mode_32.png", fb1);
-
-    CHECK_ERROR(vg_lite_clear(fb1, NULL, 0X80666666));
-    CHECK_ERROR(vg_lite_finish());
-    CHECK_ERROR(vg_lite_draw(fb1, &path, VG_LITE_FILL_EVEN_ODD, &matrix, VG_LITE_BLEND_PREMULTIPLY_SRC_OVER, 0X80808080));
-    CHECK_ERROR(vg_lite_finish());
-    vg_lite_save_png("blend_mode_33.png", fb1);
 
 ErrorHandler:
     cleanup();

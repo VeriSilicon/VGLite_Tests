@@ -16,7 +16,7 @@
 
 #define DEFAULT_SIZE   320.0f;
 #define __func__ __FUNCTION__
-char *error_type[] = 
+char* error_type[] =
 {
     "VG_LITE_SUCCESS",
     "VG_LITE_INVALID_ARGUMENT",
@@ -39,9 +39,10 @@ static int   fb_width = 320, fb_height = 480;
 static float fb_scale = 1.0f;
 
 static vg_lite_buffer_t buffer;
-static vg_lite_buffer_t * fb;
+static vg_lite_buffer_t* fb;
 
 static vg_lite_buffer_t image;
+static vg_lite_buffer_t image2;
 
 void cleanup(void)
 {
@@ -53,21 +54,26 @@ void cleanup(void)
         vg_lite_free(&image);
     }
 
+    if (image2.handle != NULL) {
+        vg_lite_free(&image2);
+    }
+
     vg_lite_close();
 }
 
-int main(int argc, const char * argv[])
+int main(int argc, const char* argv[])
 {
     vg_lite_filter_t filter;
     vg_lite_matrix_t matrix;
-
     vg_lite_error_t error = VG_LITE_SUCCESS;
-    CHECK_ERROR(vg_lite_init(32, 32));
-    if(!vg_lite_query_feature(gcFEATURE_BIT_VG_RGBA8_ETC2_EAC)) {
+
+    if (!vg_lite_query_feature(gcFEATURE_BIT_VG_RGBA8_ETC2_EAC)) {
         printf("rgba8_etc2 not support");
         return VG_LITE_NOT_SUPPORT;
     }
-    filter = VG_LITE_FILTER_POINT;   
+
+    CHECK_ERROR(vg_lite_init(32, 32));
+    filter = VG_LITE_FILTER_POINT;
     if (vg_lite_load_pkm_info_to_buffer(&image, "landscape.pkm") != 0) {
         printf("load pkm file error\n");
         cleanup();
@@ -82,8 +88,8 @@ int main(int argc, const char * argv[])
 
     fb_scale = (float)fb_width / DEFAULT_SIZE;
     printf("Framebuffer size: %d x %d\n", fb_width, fb_height);
-    
-    buffer.width  = fb_width;
+
+    buffer.width = fb_width;
     buffer.height = fb_height;
     buffer.format = VG_LITE_RGB565;
 
@@ -95,12 +101,32 @@ int main(int argc, const char * argv[])
     vg_lite_translate(fb_width / 2.0f, fb_height / 2.0f, &matrix);
     vg_lite_rotate(33.0f, &matrix);
     vg_lite_translate(fb_width / -2.0f, fb_height / -2.0f, &matrix);
-    vg_lite_scale((vg_lite_float_t) fb_width / (vg_lite_float_t) image.width,
-                  (vg_lite_float_t) fb_height / (vg_lite_float_t) image.height, &matrix);
+    vg_lite_scale((vg_lite_float_t)fb_width / (vg_lite_float_t)image.width,
+        (vg_lite_float_t)fb_height / (vg_lite_float_t)image.height, &matrix);
 
     CHECK_ERROR(vg_lite_blit(fb, &image, &matrix, VG_LITE_BLEND_NONE, 0, filter));
     CHECK_ERROR(vg_lite_finish());
     vg_lite_save_png("rgba8_etc2.png", fb);
+
+    if (vg_lite_query_feature(gcFEATURE_BIT_VG_RGB8_ETC2_EAC)) {
+        if (vg_lite_load_pkm_info_to_buffer_rgb888(&image2, "animation_2_tiger.pkm") != 0) {
+            printf("load pkm file error\n");
+            cleanup();
+            return -1;
+        }
+        CHECK_ERROR(vg_lite_allocate(&image2));
+        if (vg_lite_load_pkm(&image2, "animation_2_tiger.pkm") != 0) {
+            printf("load pkm file error\n");
+            cleanup();
+            return -1;
+        }
+        CHECK_ERROR(vg_lite_clear(fb, NULL, 0xFFFF0000));
+        vg_lite_identity(&matrix);
+
+        CHECK_ERROR(vg_lite_blit(fb, &image2, &matrix, VG_LITE_BLEND_NONE, 0, filter));
+        CHECK_ERROR(vg_lite_finish());
+        vg_lite_save_png("rgb8_etc2.png", fb);
+    }
 
 ErrorHandler:
 

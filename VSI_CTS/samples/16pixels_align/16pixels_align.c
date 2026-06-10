@@ -78,5 +78,6 @@ int main(int argc, const char* argv[])
 ErrorHandler:
     vg_lite_free(&srcbuf);
     vg_lite_free(&dstbuf);
+    vg_lite_close();
     return 0;
 }

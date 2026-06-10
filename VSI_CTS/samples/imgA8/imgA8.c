@@ -660,6 +660,10 @@ void cleanup(void)
         // Free the buffer memory.
         vg_lite_free(&buffer);
     }
+    if (offscreenBuf.handle != NULL) {
+        // Free the buffer memory.
+        vg_lite_free(&offscreenBuf);
+    }
 
     vg_lite_close();
 }

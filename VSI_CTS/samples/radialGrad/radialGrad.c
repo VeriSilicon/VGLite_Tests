@@ -106,12 +106,13 @@ int main(int argc, const char* argv[])
     int fcount = 0;
     char filename[20];
 
-    /* Initialize vg_lite engine. */
-    CHECK_ERROR(vg_lite_init(fb_width, fb_height));
     if (!vg_lite_query_feature(gcFEATURE_BIT_VG_RADIAL_GRADIENT)) {
         printf("radialGradient is not supported.\n");
         return VG_LITE_NOT_SUPPORT;
     }
+
+    /* Initialize vg_lite engine. */
+    CHECK_ERROR(vg_lite_init(fb_width, fb_height));
 
     /* Allocate the off-screen buffer. */
     buffer.width = fb_width;

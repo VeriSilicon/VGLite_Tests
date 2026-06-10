@@ -24,8 +24,8 @@ vg_lite_error_t Matrix_Operation(int32_t pathdata[],int32_t length,function_t fu
     vg_lite_path_t path;
     vg_lite_matrix_t matrix,*matrix1;
     vg_lite_float_t sx, sy, tx, ty, degrees, w0, w1;
-    vg_lite_point4_t src;
-    vg_lite_point4_t dst;
+    vg_lite_float_point4_t src;
+    vg_lite_float_point4_t dst;
 
     vg_lite_linear_gradient_t grad;
     uint32_t ramps[] = {0xff000000, 0xffff0000, 0xff00ff00, 0xff0000ff, 0xffffffff};

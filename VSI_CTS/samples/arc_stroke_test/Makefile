@@ -1,0 +1,21 @@
+include ../../Makefile.def
+
+OUT = ../../bin
+NAME = arc_stroke_test
+SOURCES = arc_stroke_test.c
+
+LIBS += vg_lite vg_lite_util
+CFLAGS += -I$(SDK_DIR)/inc -I../../../util/resource
+LDFLAGS += -L$(SDK_DIR)/drivers -L$(OUT) $(addprefix -l,$(LIBS))
+
+all : $(OUT)/$(NAME)
+
+clean :
+	@rm -f $(OUT)/$(NAME)
+
+$(OUT) :
+	@mkdir $(OUT)
+
+$(OUT)/$(NAME) : $(OUT) $(SOURCES)
+	@echo $(CC) $(CFLAGS) -o $@ $(SOURCES) $(LDFLAGS)
+	@$(CC) $(CFLAGS) -o $@ $(SOURCES) $(LDFLAGS)

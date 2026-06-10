@@ -62,6 +62,7 @@ vg_lite_error_t API_Run(api_t api,uint32_t rect[])
         }
         CHECK_ERROR(vg_lite_upload_buffer(&buffer,data,stride));
         SaveBMP_SFT("Test_Blit_Upload_", &buffer);
+        Free_Buffer(&buffer);
     }
     if(api == blit_rect || api == flush) {
         if (0 != vg_lite_load_raw(&buffer,"landscape.raw")) {
@@ -75,7 +76,7 @@ vg_lite_error_t API_Run(api_t api,uint32_t rect[])
         
         CHECK_ERROR(vg_lite_clear(&dst_buf, NULL, 0xffffffff));
         if(api == blit_rect) {
-            error = (vg_lite_blit_rect(&dst_buf, &buffer, rect, &matrix,VG_LITE_BLEND_NONE, 0, VG_LITE_FILTER_POINT));
+            error = (vg_lite_blit_rect(&dst_buf, &buffer, (vg_lite_rectangle_t *)rect, &matrix,VG_LITE_BLEND_NONE, 0, VG_LITE_FILTER_POINT));
             if (error != VG_LITE_SUCCESS)
             {
                 if(error == VG_LITE_INVALID_ARGUMENT) {

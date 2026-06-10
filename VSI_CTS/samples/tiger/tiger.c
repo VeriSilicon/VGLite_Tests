@@ -84,6 +84,13 @@ int main(int argc, const char * argv[])
     // Save PNG file.
     vg_lite_save_png("tiger.png", fb);
 
+#if 0 
+    /* Set gcdVG_RECORD_HARDWARE_RUNNING_TIME to 1 in VGLiteKernel\vg_lite_option.h to enable the feature. */
+    vg_lite_float_t total_time;
+    vg_lite_get_parameter(VG_LITE_HARDWARE_RUNNING_TIME, 1, &total_time);
+    printf("HW running total time: %f s \n", total_time);
+#endif
+
 ErrorHandler:
     // Cleanup.
     cleanup();

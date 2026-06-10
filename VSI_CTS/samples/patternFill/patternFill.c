@@ -102,8 +102,8 @@ int main(int argc, const char* argv[])
     vg_lite_filter_t filter;
     vg_lite_matrix_t matrix, matPath;
     vg_lite_pattern_mode_t pattern_mode[4] = {
-        //VG_LITE_PATTERN_COLOR,
-        //VG_LITE_PATTERN_PAD,
+        VG_LITE_PATTERN_COLOR,
+        VG_LITE_PATTERN_PAD,
         VG_LITE_PATTERN_REPEAT,
         VG_LITE_PATTERN_REFLECT,
     };
@@ -146,11 +146,12 @@ int main(int argc, const char* argv[])
         vg_lite_translate(fb_width / 2.0f, fb_height / 4.0f, &matPath);
         vg_lite_scale(10, 10, &matPath);
 
-        //vg_lite_blit(&image, &matrix, VG_LITE_BLEND_NONE, 0, VG_LITE_FILTER_POINT);
         // Fill the path using an image.
         if (pattern_mode[2 * i] == VG_LITE_PATTERN_REPEAT) {
             if (!vg_lite_query_feature(gcFEATURE_BIT_VG_IM_REPEAT_REFLECT)) {
-                printf("repeat and reflect pattern mode is not support\n");
+                printf("Case patternFill: repeat and reflect pattern mode is not support\n");
+                i++;
+                continue;
             }
         }
         CHECK_ERROR(vg_lite_draw_pattern(fb, &path, VG_LITE_FILL_EVEN_ODD, &matPath, &image, &matrix, VG_LITE_BLEND_NONE, pattern_mode[2 * i], 0xffaabbcc, 0, filter));

@@ -94,11 +94,11 @@ int main (int argc, char** argv)
 
     /* Draw */
     CHECK_ERROR(Render());
-    /* destroy */
-    destroy();
 
 ErrorHandler:
-    return;
+    /* destroy */
+    destroy();
+    return error;
 }
 
 

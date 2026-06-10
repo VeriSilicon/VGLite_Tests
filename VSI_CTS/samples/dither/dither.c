@@ -116,7 +116,9 @@ int main(int argc, const char * argv[])
         sprintf(fname, "dither_%d.png", i);
         vg_lite_save_png(fname, &buffer[i]);
     }
+
     vg_lite_disable_dither();
+    vg_lite_finish();
 
 ErrorHandler:
     cleanup();

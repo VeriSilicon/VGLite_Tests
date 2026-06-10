@@ -4,7 +4,7 @@ NAME = wrap_user_memory
 SOURCES = wrap_user_memory.c
 
 LIBS += vg_lite vg_lite_util
-CFLAGS += -I$(SDK_DIR)/inc -I../util
+CFLAGS += -I$(SDK_DIR)/inc -I../../../util/resource
 LDFLAGS += -L$(SDK_DIR)/drivers -L$(OUT) $(addprefix -l,$(LIBS))
 
 all : $(OUT)/wrap_user_memory
@@ -15,9 +15,6 @@ clean :
 $(OUT) :
 	@mkdir $(OUT)
 
-$(OUT)/libvg_lite_util.so :
-	@make -C ../util
-
-$(OUT)/$(NAME) : $(OUT) $(SOURCES) $(OUT)/libvg_lite_util.so
+$(OUT)/$(NAME) : $(OUT) $(SOURCES)
 	@echo $(CC) $(CFLAGS) -o $@ $(SOURCES) $(LDFLAGS)
 	@$(CC) $(CFLAGS) -o $@ $(SOURCES) $(LDFLAGS)

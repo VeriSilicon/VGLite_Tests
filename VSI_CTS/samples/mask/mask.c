@@ -107,11 +107,12 @@ int main(int argc, const char * argv[])
     filter = VG_LITE_FILTER_POINT;
     error = VG_LITE_SUCCESS;
 
-    CHECK_ERROR(vg_lite_init(fb_width, fb_height));
     if(!vg_lite_query_feature(gcFEATURE_BIT_VG_MASK)) {
         printf("mask is not supported.\n");
         return VG_LITE_NOT_SUPPORT;
     }
+
+    CHECK_ERROR(vg_lite_init(fb_width, fb_height));
     if (vg_lite_load_raw(&image, "landscape.raw") != 0) {
         printf("load raw file error\n");
         cleanup();
@@ -158,7 +159,7 @@ int main(int argc, const char * argv[])
         CHECK_ERROR(vg_lite_render_masklayer(&mask_layer1, operations[i], &path, VG_LITE_FILL_EVEN_ODD, 0x88, &matrix));
 
         CHECK_ERROR(vg_lite_enable_masklayer());
-        CHECK_ERROR(vg_lite_set_masklayer(&mask_layer1));
+        CHECK_ERROR(vg_lite_set_masklayer(&mask_layer1, 0, 0));
 
         CHECK_ERROR(vg_lite_clear(fb, NULL, 0xFFFF0000));
         vg_lite_identity(&matrix);

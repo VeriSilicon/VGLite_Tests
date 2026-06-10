@@ -62,11 +62,11 @@ int main(int argc, const char* argv[])
     src.height = dst.height;
     src.format = dst.format;
     CHECK_ERROR(vg_lite_allocate(&src));
-    CHECK_ERROR(vg_lite_clear(&src, NULL, 0x0F0000FF));
+    CHECK_ERROR(vg_lite_clear(&src, NULL, 0x800000FF));
+    vg_lite_finish();
 
     /* Blit with VG_LITE_BLEND_PREMULTIPLY_SRC_OVER */
     CHECK_ERROR(vg_lite_blit(&dst, &src, NULL, VG_LITE_BLEND_PREMULTIPLY_SRC_OVER, 0, 0));
-
     CHECK_ERROR(vg_lite_finish());
 
     /* Save png file. */ 

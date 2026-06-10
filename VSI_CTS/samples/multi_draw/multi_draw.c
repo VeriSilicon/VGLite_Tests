@@ -100,6 +100,8 @@ vg_lite_error_t multi_draw(int tsbuffer_size,int i)
 
     /* Initialize vg_lite engine. */
     vg_lite_error_t error = VG_LITE_SUCCESS;
+
+    memset(&gradient, 0, sizeof(gradient));
     CHECK_ERROR(vg_lite_init(fb_width, fb_height));
     sprintf(name,"multi_draw_%d.png",i);
     /* Allocate the off-screen buffer. */
@@ -110,7 +112,7 @@ vg_lite_error_t multi_draw(int tsbuffer_size,int i)
     fb = &buffer;
 
     printf("Render size: %d x %d\n", fb_width, fb_height);
-    memset(&gradient, 0, sizeof(gradient));
+
     CHECK_ERROR(vg_lite_init_grad(&gradient));
     CHECK_ERROR(vg_lite_set_grad(&gradient, 2, gradColors, gradStops));
     CHECK_ERROR(vg_lite_update_grad(&gradient));
@@ -131,6 +133,7 @@ vg_lite_error_t multi_draw(int tsbuffer_size,int i)
     CHECK_ERROR(vg_lite_finish());
     CHECK_ERROR(vg_lite_clear_grad(&gradient));
     vg_lite_save_png(name, fb);
+    cleanup();
 
     return VG_LITE_SUCCESS;
 ErrorHandler:
@@ -147,6 +150,5 @@ int main(int argc, const char * argv[])
         CHECK_ERROR(multi_draw(size[i],i));
     }
 ErrorHandler:
-    cleanup();
     return 0;
 }

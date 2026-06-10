@@ -37,6 +37,11 @@ case "$VERSION" in
     export GPU_CHIP_ID_GCNanoUltraV=0
 ;;
 
+*)
+    echo
+    echo "ERROR: Unknown [ $VERSION ], or not support so far."
+    usage
+;;
 esac;
 
 BOARD=$3
@@ -71,7 +76,6 @@ PCIE-GEN6)
 ;;
 
 IMX6Q35)
-    export VIVANTE_SDK_DIR=`pwd`/../../../../SW/VGLite/Hubi.dev/build
     export SDK_DIR=$VIVANTE_SDK_DIR
     export TOOLCHAIN=/home/software/Linux/freescale/L5.15.52_RC2_20220919/Toolchain/32/sysroots/x86_64-pokysdk-linux/usr/bin/arm-poky-linux-gnueabi
     export CROSS_COMPILE=/home/software/Linux/freescale/L5.15.52_RC2_20220919/Toolchain/32/sysroots/x86_64-pokysdk-linux/usr/bin/arm-poky-linux-gnueabi/arm-poky-linux-gnueabi-

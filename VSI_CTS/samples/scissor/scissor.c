@@ -40,7 +40,6 @@ static float fb_scale = 1.0f;
 
 static vg_lite_buffer_t buffer;     /*offscreen framebuffer object for rendering. */
 static vg_lite_buffer_t * fb;
-
 static vg_lite_buffer_t image;
 
 static char path_data[] = {
@@ -86,21 +85,12 @@ int main(int argc, const char * argv[])
 {
     vg_lite_filter_t filter;
     vg_lite_matrix_t matrix;
+    vg_lite_rectangle_t rect[4];
     uint32_t feature_check = 0;
-    uint32_t nums = 2;
+    uint32_t nums = 4;
 
     /* Initialize vg_lite engine. */
     vg_lite_error_t error = VG_LITE_SUCCESS;
-
-    vg_lite_rectangle_t rect[2];
-    rect[0].x = 0;
-    rect[0].y = 0;
-    rect[0].width = 50;
-    rect[0].height= 50;
-    rect[1].x = 150;
-    rect[1].y = 150;
-    rect[1].width = 240;
-    rect[1].height = 240;
 
     CHECK_ERROR(vg_lite_init(fb_width, fb_height));
     feature_check = vg_lite_query_feature(gcFEATURE_BIT_VG_MASK);
@@ -121,24 +111,51 @@ int main(int argc, const char * argv[])
     buffer.format = VG_LITE_RGB565;
     CHECK_ERROR(vg_lite_allocate(&buffer));
     fb = &buffer;
+
+    /* Clear the buffer with blue. */
     CHECK_ERROR(vg_lite_clear(fb, NULL, 0xFFFF0000));
-    vg_lite_set_scissor(0, 0, fb_width - 100, fb_height - 50);
+
+    /* Set a scissor rectangle for the render target. */
+    vg_lite_set_scissor(50, 30, 300, 300);
+
+    /* Set some rectangles to indicate the areas that can be rendered. */
+    rect[0].x = 0;
+    rect[0].y = 0;
+    rect[0].width = 200;
+    rect[0].height = 200;
+
+    rect[1].x = 150;
+    rect[1].y = 150;
+    rect[1].width = 240;
+    rect[1].height = 240;
+
+    rect[2].x = 50;
+    rect[2].y = 230;
+    rect[2].width = 85;
+    rect[2].height = 70;
+
+    rect[3].x = 220;
+    rect[3].y = 30;
+    rect[3].width = 80;
+    rect[3].height = 100;
 
     if (feature_check) {
-        vg_lite_scissor_rects(nums, rect);
+        vg_lite_scissor_rects(fb, nums, rect);
         vg_lite_enable_scissor();
     }
 
-    /* Clear the buffer with blue. */
     vg_lite_identity(&matrix);
     /* Blit the image using the matrix. */
+    vg_lite_translate(20, 20, &matrix);
     CHECK_ERROR(vg_lite_blit(fb, &image, &matrix, VG_LITE_BLEND_NONE, 0, filter));
+
     vg_lite_identity(&matrix);
     vg_lite_translate(fb_width / 2.0f, fb_height / 2.0f, &matrix);
     vg_lite_scale(5, 5, &matrix);
     CHECK_ERROR(vg_lite_draw(fb, &path, VG_LITE_FILL_EVEN_ODD, &matrix, VG_LITE_BLEND_NONE, 0xFF6600FF));
 
     CHECK_ERROR(vg_lite_finish());
+
     vg_lite_disable_scissor();
     /* Save PNG file. */
     vg_lite_save_png("scissors.png", fb);
