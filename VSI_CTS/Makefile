@@ -77,6 +77,7 @@ test_cases:
 	@$(MAKE) -C samples/yuv_map_input
 	@$(MAKE) -C samples/clippath_mask
 	@$(MAKE) -C samples/A124_A8L8
+	@$(MAKE) -C samples/conic
 install: all $(SDK_DIR)/samples
 	@cp -rf bin/* $(SDK_DIR)/samples
 
@@ -150,6 +151,7 @@ clean:
 	@$(MAKE) -C samples/character clean
 	@$(MAKE) -C samples/character_pre_upload clean
 	@$(MAKE) -C samples/clippath_mask clean
-	@$(MAKE) -C samples/A124_A8L8 clean	
+	@$(MAKE) -C samples/A124_A8L8 clean
+	@$(MAKE) -C samples/conic clean
 $(SDK_DIR)/samples:
 	@mkdir -p $(SDK_DIR)/samples
