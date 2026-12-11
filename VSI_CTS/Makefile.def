@@ -16,9 +16,15 @@ endif
 ifneq ($(FLOAT_ABI),)
   CFLAGS += -mfloat-abi=$(FLOAT_ABI)
 endif
+ifeq ($(LINUX_EMULATOR), 1)
+  CFLAGS += -m32 -DEMULATOR
+  LDFLAGS += -m32
+endif
 
 CFLAGS += -Werror=missing-braces
 CFLAGS += -std=c99 -Wall -fno-strict-aliasing
+
+LDFLAGS += -L../build.s2c/sdk/drivers -lPort
 
 ifeq ($(GPU_CHIP_ID_GCNanoUltraV), 1)
 CFLAGS += -DGPU_CHIP_ID_GCNanoUltraV

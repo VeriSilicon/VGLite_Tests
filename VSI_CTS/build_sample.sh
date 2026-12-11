@@ -29,7 +29,7 @@ usage_a()
 VERSION=$2
 case "$VERSION" in
 
-265|555)
+265|555|275)
     export GPU_CHIP_ID_GCNanoUltraV=1
 ;;
 
@@ -71,7 +71,6 @@ PCIE-GEN6)
 ;;
 
 IMX6Q35)
-    export VIVANTE_SDK_DIR=`pwd`/../../../../SW/VGLite/Hubi.dev/build
     export SDK_DIR=$VIVANTE_SDK_DIR
     export TOOLCHAIN=/home/software/Linux/freescale/L5.15.52_RC2_20220919/Toolchain/32/sysroots/x86_64-pokysdk-linux/usr/bin/arm-poky-linux-gnueabi
     export CROSS_COMPILE=/home/software/Linux/freescale/L5.15.52_RC2_20220919/Toolchain/32/sysroots/x86_64-pokysdk-linux/usr/bin/arm-poky-linux-gnueabi/arm-poky-linux-gnueabi-
@@ -87,6 +86,16 @@ IMX6Q35)
     export LDFLAGS="--sysroot=$SYSROOTFS"
 
     source  /home/software/Linux/freescale/L5.15.52_RC2_20220919/Toolchain/32/environment-setup-cortexa9t2hf-neon-poky-linux-gnueabi
+;;
+
+CMODEL)
+    export SDK_DIR=$VIVANTE_SDK_DIR
+    export TOOLCHAIN=/usr
+    export CROSS_COMPILE=""
+    export ENABLE_PCIE=1
+    export CPU_ARCH=0
+    export ARCH=x86_64
+    export LINUX_EMULATOR=1
 ;;
 
 *)
